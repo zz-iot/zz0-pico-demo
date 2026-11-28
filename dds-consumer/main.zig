@@ -49,7 +49,7 @@ pub fn main(init: std.process.Init) !void {
     const topic = dp.create_topic(try alloc.dupeSentinel(u8, topic_name, 0), try alloc.dupeSentinel(u8, type_name, 0), .{}, null, 0);
     if (topic.ptr == dds.dcps.NIL_PTR) return error.TopicCreationFailed;
     defer cleanup(dp.delete_topic(topic));
-    if (publish_fixture) return publishFixture(init.io, alloc, dp, topic, count, timeout_s, board orelse "host-fixture");
+    if (publish_fixture) return publishFixture(init.io, dp, topic, count, timeout_s, board orelse "host-fixture");
     const sub = dp.create_subscriber(.{}, null, 0);
     if (sub.ptr == dds.dcps.NIL_PTR) return error.SubscriberCreationFailed;
     defer cleanup(dp.delete_subscriber(sub));
@@ -92,7 +92,7 @@ fn cleanup(rc: DDS.ReturnCode_t) void {
 }
 
 // Host-only smoke source. It exercises DDS delivery, not XRCE/agent forwarding.
-fn publishFixture(io: std.Io, alloc: std.mem.Allocator, dp: DDS.DomainParticipant, topic: DDS.Topic, count: usize, timeout_s: u32, board: []const u8) !void {
+fn publishFixture(io: std.Io, dp: DDS.DomainParticipant, topic: DDS.Topic, count: usize, timeout_s: u32, board: []const u8) !void {
     const pub_ = dp.create_publisher(.{}, null, 0);
     if (pub_.ptr == dds.dcps.NIL_PTR) return error.PublisherCreationFailed;
     defer cleanup(dp.delete_publisher(pub_));
@@ -113,15 +113,13 @@ fn publishFixture(io: std.Io, alloc: std.mem.Allocator, dp: DDS.DomainParticipan
     var sample: T = .{};
     sample.board = try rt.BoundedArray(u8, 16).fromSlice(board);
     sample.payload = try rt.BoundedArray(u8, 8).fromSlice(&.{ 1, 2, 3 });
-    var bytes: std.ArrayList(u8) = .empty;
-    defer bytes.deinit(alloc);
+    var storage: [256]u8 = undefined;
     for (0..count) |i| {
         sample.counter = @intCast(i);
-        bytes.clearRetainingCapacity();
-        var w = rt.CdrWriter(.xcdr2).init(&bytes, alloc);
+        var w = rt.RuntimeWriter.initFixed(&storage, .xcdr2, .little);
         try w.writeEncapHeader();
         try T.serialize(&w, sample);
-        try dds.writeRaw(writer, .alive, T.computeKeyHash(&sample), bytes.items);
+        try dds.writeRaw(writer, .alive, T.computeKeyHash(&sample), w.bytes());
         try (std.Io.Clock.Duration{ .clock = .awake, .raw = std.Io.Duration.fromMilliseconds(100) }).sleep(io);
     }
     std.debug.print("counter-consumer: fixture published {d} samples\n", .{count});

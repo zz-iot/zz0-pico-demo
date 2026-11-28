@@ -24,7 +24,7 @@ zig build test
 ```
 
 The build generates `CounterStatus` Zig typesupport from
-`idl/counter_types.idl` using the pinned zidl 0.3.37 release. The build compiles
+`idl/counter_types.idl` using the pinned zidl 0.3.47 release. The build compiles
 the generator for the host and builds the same package's `zidl_cdr` and
 `zidl_bindings` runtime modules for the firmware targets. Override the generator with `-Dzidl=/path/to/zidl` if needed.
 
