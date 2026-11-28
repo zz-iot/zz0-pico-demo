@@ -358,10 +358,6 @@ fn onRecv(_: *net.Udp, bytes: []u8, opt: net.Udp.RecvOptions) void {
 }
 
 fn encodeCounterSample(out: []u8, counter: u32) ![]const u8 {
-    var fba = std.heap.FixedBufferAllocator.init(out);
-    var bytes = std.ArrayListUnmanaged(u8).empty;
-    const allocator = fba.allocator();
-
     const board = try zidl_cdr.BoundedArray(u8, 16).fromSlice(demo_options.board_name);
     const payload = try zidl_cdr.BoundedArray(u8, 8).fromSlice(&.{
         @truncate(counter & 0xff),
@@ -375,9 +371,9 @@ fn encodeCounterSample(out: []u8, counter: u32) ![]const u8 {
         .payload = payload,
     };
 
-    var writer = zidl_cdr.CdrWriter(.xcdr2).init(&bytes, allocator);
+    var writer = zidl_cdr.RuntimeWriter.initFixed(out, .xcdr2, .little);
     try counter_types.CounterStatus.serialize(&writer, sample);
-    return bytes.items;
+    return writer.bytes();
 }
 
 const RetryBackoff = struct {
