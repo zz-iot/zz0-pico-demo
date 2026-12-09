@@ -14,15 +14,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: zz0-pico-demo
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ZigEmbeddedGroup/microzig
           ref: 03edc03149ea7432a35b8aa4c3ee2302b7348cc6 # MicroZig 0.17.37
           path: microzig
-      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+      - uses: zz-iot/setup-zig@v1
         with:
           version: '0.17.1'
       - name: Apply the documented MicroZig patch baseline
@@ -48,8 +48,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+      - uses: actions/checkout@v7
+      - uses: zz-iot/setup-zig@v1
         with:
           version: '0.17.1'
       - name: Build and check DDS receipt
@@ -57,7 +57,7 @@ jobs:
         run: |
           zig build
           python3 smoke.py --logs "$RUNNER_TEMP/dds-consumer-logs"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: dds-consumer-logs
