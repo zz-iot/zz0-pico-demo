@@ -5,8 +5,10 @@ A small host-only zzdds application for the Pico demo. It reads the same
 board, counter and payload. It is separate from the firmware build; MicroZig and
 WiFi secrets are not needed.
 
-Use Zig 0.17.1. The consumer pins zzdds 0.3.15 and uses that package's
-zidl 0.3.47 generator and `zidl_cdr`/`zidl_bindings` runtime modules; sibling zzdds and zidl checkouts are not required.
+Use Zig 0.17.1. The consumer pins zzdds 0.4.1 and uses its zidl 0.6.0 generator
+and `zidl_cdr` and `zidl_bindings` runtime modules. The generated counter type
+provides the key hash helpers directly, so the consumer can build without
+wrapper generation or sibling zzdds and zidl checkouts.
 Override the IDL path with
 `-Dcounter-idl=/path/to/counter_types.idl` if needed.
 
